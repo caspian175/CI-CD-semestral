@@ -14,23 +14,33 @@ permissions:
   contents: read
 
 jobs:
-  escaneo-activo:
+  # CICD-SEC-5: la validación de alcance corre ANTES de la aprobación, en su
+  # propio job sin acceso al environment. Un objetivo fuera de alcance detiene
+  # el flujo aquí y queda registrado, sin llegar nunca al escaneo activo.
+  validar-alcance:
     runs-on: ubuntu-24.04
-    # CICD-SEC-1 / CICD-SEC-5: este environment exige aprobación de un revisor
-    # y restringe el alcance. Configurar en Settings > Environments > staging
-    # con "Required reviewers".
+    steps:
+      - name: Validar alcance autorizado
+        run: |
+          OBJ="${{ github.event.inputs.objetivo }}"
+          echo "Objetivo solicitado: $OBJ"
+          case "$OBJ" in
+            http://localhost:5000|https://staging.*)
+              echo "Objetivo dentro de alcance autorizado." ;;
+            *)
+              echo "::error::Objetivo FUERA de alcance autorizado: $OBJ — se detiene el escaneo activo."
+              exit 1 ;;
+          esac
+
+  escaneo-activo:
+    needs: validar-alcance
+    runs-on: ubuntu-24.04
+    # CICD-SEC-1: este environment exige la aprobación de un revisor humano.
+    # Configurado en Settings > Environments > staging con "Required reviewers".
     environment: staging
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.2
-
-      # CICD-SEC-5: rechazar cualquier objetivo fuera del alcance autorizado.
-      - name: Validar alcance
-        run: |
-          case "${{ github.event.inputs.objetivo }}" in
-            http://localhost:5000|https://staging.*) echo "Objetivo dentro de alcance" ;;
-            *) echo "::error::Objetivo fuera de alcance"; exit 1 ;;
-          esac
 
       - name: Levantar la app en staging
         run: |
@@ -41,6 +51,7 @@ jobs:
       # DAST activo (web): ZAP full scan.
       - name: ZAP Full Scan (web)
         run: |
+          chmod 777 "$PWD"
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-full-scan.py -t "${{ github.event.inputs.objetivo }}" \
@@ -49,6 +60,7 @@ jobs:
       # DAST de la API guiado por la especificación OpenAPI.
       - name: ZAP API Scan (OpenAPI)
         run: |
+          chmod 777 "$PWD"
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-api-scan.py -t app-vulnerable/openapi.yaml -f openapi \
