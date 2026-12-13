@@ -1,0 +1,22 @@
+CIERRE DE REQUISITOS — pruebas de cumplimiento adicionales
+Repositorio: github.com/caspian175/CI-CD-semestral
+
+CICD-SEC-1 — Intento de escaneo activo RECHAZADO sin aprobación
+  Run: https://github.com/caspian175/CI-CD-semestral/actions/runs/49160903151
+  Objetivo en alcance; el job escaneo-activo quedó en espera y fue RECHAZADO por el revisor.
+  Estado del review: rejected | revisor: caspian175
+  Resultado: el escaneo activo no ejecutó ningún paso (detenido). Run conclusion: failure.
+
+CICD-SEC-5 — Objetivo FUERA de alcance rechazado
+  Run: https://github.com/caspian175/CI-CD-semestral/actions/runs/49160833916
+  Objetivo: http://produccion-no-autorizada.example.com
+  El job validar-alcance falló y escaneo-activo quedó SKIPPED (nunca corrió).
+
+ENTREGABLE 6 — Re-escaneo que demuestra la corrección (2 hallazgos)
+  Hallazgo 1 (A03 SQL Injection): re-escaneo ZAP API en modo seguro -> SQL Injection = 0 (antes: 3).
+  Hallazgo 2 (A05 cabeceras): modo seguro -> 0 cabeceras faltantes; CSP, X-Content-Type-Options,
+    X-Frame-Options y Referrer-Policy presentes en la respuesta.
+  Reporte: app-vulnerable/evidencia/re-escaneo/reporte-zap-api-seguro.json
+  SHA-256: 88f84974daa4c5e5733627aa3076004ca2405bc7e5159ea311b09912e5391b92
+
+RAMA PROTEGIDA (CICD-SEC-4) — main con revisión obligatoria (configurada en el repositorio).
