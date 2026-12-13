@@ -1,0 +1,15 @@
+EJECUCIONES REALES EN GITHUB ACTIVO — repositorio github.com/caspian175/CI-CD-semestral
+
+1) Escaneo pasivo (SAST + secretos)
+   https://github.com/caspian175/CI-CD-semestral/actions/runs/49155531286
+
+2) Escaneo pasivo (SAST + secretos + DAST baseline)
+   https://github.com/caspian175/CI-CD-semestral/actions/runs/49156436005
+   - reporte-semgrep.sarif     edf06cac97b890afe2afc6887dc9315fdb4814715ad4d9ddf0e8389149437ec7
+   - reporte-gitleaks.sarif    584cd83dfa44420f9476f34127486161374ffc53bbb24700444e43d8e202cd68
+   - reporte-zap-baseline.json 88171e87f8bee119ad59d8b75fe977c827b1b952fe9a7191b2ebbe15db8ce71f
+
+3) Escaneo activo DAST web+API (aprobado por revisor en environment staging)
+   https://github.com/caspian175/CI-CD-semestral/actions/runs/49156985927
+   - reporte-zap-activo.json   3477b185a3aa4a35335e5d8647fc6d28a989dd3c38e7db6874954190378d441c  (SQL Injection x2)
+   - reporte-zap-api.json      ab2fed98038a07e87eca43cf6d05618ea9587aa3a89de03afad6ac22f1fd71a8  (SQL Injection x3)
