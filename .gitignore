@@ -1,0 +1,10 @@
+# entorno y temporales
+app-vulnerable/.venv/
+**/__pycache__/
+*.pyc
+app-vulnerable/database.db
+
+# entregables personales (se entregan por Teams, no en el repo)
+*.docx
+*.pdf
+propuesta-pipeline-owasp.html

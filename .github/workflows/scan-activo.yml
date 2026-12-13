@@ -1,0 +1,68 @@
+# Análisis ACTIVO — solo con aprobación humana y solo contra staging autorizado.
+# CICD-SEC-1: separado del flujo pasivo y protegido por un environment con revisores.
+name: scan-activo
+
+on:
+  workflow_dispatch:
+    inputs:
+      objetivo:
+        description: "URL de staging autorizado"
+        required: true
+        default: "http://localhost:5000"
+
+permissions:
+  contents: read
+
+jobs:
+  escaneo-activo:
+    runs-on: ubuntu-24.04
+    # CICD-SEC-1 / CICD-SEC-5: este environment exige aprobación de un revisor
+    # y restringe el alcance. Configurar en Settings > Environments > staging
+    # con "Required reviewers".
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      # CICD-SEC-5: rechazar cualquier objetivo fuera del alcance autorizado.
+      - name: Validar alcance
+        run: |
+          case "${{ github.event.inputs.objetivo }}" in
+            http://localhost:5000|https://staging.*) echo "Objetivo dentro de alcance" ;;
+            *) echo "::error::Objetivo fuera de alcance"; exit 1 ;;
+          esac
+
+      - name: Levantar la app en staging
+        run: |
+          docker build -t app-vuln ./app-vulnerable
+          docker run -d --name app -p 5000:5000 app-vuln
+          sleep 5
+
+      # DAST activo (web): ZAP full scan.
+      - name: ZAP Full Scan (web)
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-full-scan.py -t "${{ github.event.inputs.objetivo }}" \
+            -J reporte-zap-activo.json -r reporte-zap-activo.html || true
+
+      # DAST de la API guiado por la especificación OpenAPI.
+      - name: ZAP API Scan (OpenAPI)
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t app-vulnerable/openapi.yaml -f openapi \
+            -J reporte-zap-api.json -r reporte-zap-api.html || true
+
+      # CICD-SEC-9: integridad verificable de cada reporte.
+      - name: Hashes de los reportes
+        run: sha256sum reporte-zap-*.* | tee reportes-activo-sha256.txt
+
+      - name: Subir evidencia
+        uses: actions/upload-artifact@v4.4.3
+        with:
+          name: reportes-activo
+          path: |
+            reporte-zap-*.*
+            reportes-activo-sha256.txt
+          retention-days: 90

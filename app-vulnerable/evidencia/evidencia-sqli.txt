@@ -1,0 +1,47 @@
+EVIDENCIA DE LA VULNERABILIDAD A03 (SQL INJECTION) Y SU CORRECCION
+Fecha (UTC): 2026-12-13 19:20:27 UTC
+Objetivo: aplicacion local de staging  http://127.0.0.1:5000
+Herramienta: curl 8.23.0
+============================================================
+
+### MODO VULNERABLE ###
+
+[1] Estado del servicio:
+{"estado":"ok","modo":"vuln"}
+
+
+[2] Login legitimo (admin con su clave real):
+{"autenticado":true,"rol":"admin","usuario":"admin"}
+
+
+[3] BYPASS de autenticacion por SQLi (usuario = admin' --, clave falsa):
+{"autenticado":true,"rol":"admin","usuario":"admin"}
+
+
+[4] EXTRACCION de datos por SQLi UNION (usuarios y claves):
+[{"nombre":"admin","precio":"S3gur0_Admin!"},{"nombre":"ana","precio":"ana123"},{"nombre":"luis","precio":"luis123"}]
+
+
+[5] Cabeceras HTTP (faltan las de seguridad):
+(ninguna cabecera de seguridad presente)
+
+============================================================
+### MODO SEGURO (corregido: consultas parametrizadas + cabeceras) ###
+
+[6] Login legitimo (sigue funcionando):
+{"autenticado":true,"rol":"admin","usuario":"admin"}
+
+
+[7] Mismo BYPASS SQLi (ahora falla):
+{"autenticado":false}
+
+
+[8] Mismo UNION SQLi (ahora vacio):
+[]
+
+
+[9] Cabeceras de seguridad (ahora presentes):
+Content-Security-Policy: default-src 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer

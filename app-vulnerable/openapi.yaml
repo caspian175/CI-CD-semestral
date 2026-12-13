@@ -1,0 +1,82 @@
+openapi: 3.0.3
+info:
+  title: API de la app vulnerable (objetivo de escaneo)
+  description: >
+    API REST de una aplicación deliberadamente vulnerable usada como objetivo del
+    pipeline de escaneo OWASP. Contiene inyección SQL (A03 / API) con fines didácticos.
+    Solo para staging autorizado.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:5000
+    description: Staging local
+paths:
+  /api/login:
+    post:
+      summary: Autenticación de usuario
+      description: >
+        Vulnerable a inyección SQL: los campos usuario y clave se concatenan dentro
+        de la consulta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuario, clave]
+              properties:
+                usuario:
+                  type: string
+                  example: "admin"
+                clave:
+                  type: string
+                  example: "S3gur0_Admin!"
+      responses:
+        "200":
+          description: Autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  autenticado: { type: boolean }
+                  usuario: { type: string }
+                  rol: { type: string }
+        "401":
+          description: No autenticado
+  /api/productos:
+    get:
+      summary: Buscar productos por nombre
+      description: >
+        Vulnerable a inyección SQL: el parámetro nombre se concatena en la cláusula LIKE.
+      parameters:
+        - name: nombre
+          in: query
+          required: false
+          schema:
+            type: string
+          example: "teclado"
+      responses:
+        "200":
+          description: Lista de productos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nombre: { type: string }
+                    precio: { type: number }
+  /health:
+    get:
+      summary: Estado del servicio
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estado: { type: string }
+                  modo: { type: string }

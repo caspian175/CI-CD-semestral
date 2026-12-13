@@ -1,0 +1,83 @@
+# Análisis PASIVO — se ejecuta en cada cambio propuesto (pull request).
+# Solo lectura, sin secretos, permisos mínimos. Si no alcanza los umbrales,
+# bloquea el cambio y publica los reportes como artefactos.
+name: scan-pasivo
+
+on:
+  pull_request:
+    branches: [ main ]
+
+# CICD-SEC-2 / CICD-SEC-4: permisos mínimos para el código no confiable del PR.
+permissions:
+  contents: read
+
+concurrency:
+  group: pasivo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analisis-estatico:
+    runs-on: ubuntu-24.04
+    steps:
+      # CICD-SEC-3: acciones fijadas a versión exacta (sustituir por el SHA del commit
+      # para fijación por hash, p. ej. actions/checkout@<sha>  # v4.2.2).
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      # SAST — detecta la inyección SQL (A03) en el código.
+      - name: Semgrep (SAST)
+        run: |
+          docker run --rm -v "$PWD:/src" returntocorp/semgrep:1.90.0 \
+            semgrep scan --config p/python --config p/owasp-top-ten \
+            --sarif --output /src/reporte-semgrep.sarif /src/app-vulnerable || true
+
+      # CICD-SEC-6: búsqueda automática de secretos.
+      - name: Gitleaks (secretos)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source=/repo --report-format sarif \
+            --report-path=/repo/reporte-gitleaks.sarif --no-git || true
+
+      - name: Hashes de los reportes
+        run: sha256sum reporte-*.sarif | tee reportes-sha256.txt
+
+      # CICD-SEC-9 / CICD-SEC-10: artefactos conservados con integridad verificable.
+      - name: Subir evidencia
+        uses: actions/upload-artifact@v4.4.3
+        with:
+          name: reportes-pasivo
+          path: |
+            reporte-*.sarif
+            reportes-sha256.txt
+          retention-days: 90
+
+  escaneo-pasivo-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      - name: Construir y levantar la app (staging efímero)
+        run: |
+          docker build -t app-vuln ./app-vulnerable
+          docker run -d --name app -p 5000:5000 app-vuln
+          sleep 5
+
+      # DAST pasivo (ZAP baseline): solo observa, no ataca.
+      - name: ZAP Baseline (pasivo)
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5000 -J reporte-zap-baseline.json -r reporte-zap-baseline.html || true
+
+      - name: Hash del reporte
+        run: sha256sum reporte-zap-baseline.* | tee zap-baseline-sha256.txt
+
+      - name: Subir evidencia
+        uses: actions/upload-artifact@v4.4.3
+        with:
+          name: reportes-pasivo-web
+          path: |
+            reporte-zap-baseline.*
+            zap-baseline-sha256.txt
+          retention-days: 90

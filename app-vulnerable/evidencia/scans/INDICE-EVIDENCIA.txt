@@ -1,0 +1,22 @@
+CUADERNO DE EVIDENCIAS — ESCANEOS REALES (LOCALES, STAGING)
+Fecha (UTC): 2026-12-13 19:34:41 UTC
+Objetivo: http://localhost:5000  (app-vulnerable, modo vuln)
+========================================================================
+VERSIONES EXACTAS DE LOS ESCANERES
+  Semgrep:  1.90.0  (returntocorp/semgrep:1.90.0)
+  Gitleaks: v8.30.1  (zricethezav/gitleaks:latest)
+  OWASP ZAP: 2.17.1  (ghcr.io/zaproxy/zaproxy:stable)
+========================================================================
+RESUMEN DE HALLAZGOS
+  [SAST] Semgrep  : 5 x tainted-sql-string (A03) en app.py (lineas 68,100,125,155,180) + Dockerfile missing-user + host 0.0.0.0
+  [SECRETOS] Gitleaks : 0 fugas
+  [DAST pasivo] ZAP baseline : 8 alertas (faltan cabeceras de seguridad, anti-CSRF)
+  [DAST activo] ZAP API scan : SQL Injection (40018) x3 en /api/login y /api/productos + fuga de version del servidor
+========================================================================
+HASHES SHA-256 DE LOS REPORTES
+37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570  reporte-gitleaks.json
+2a36577f048398054f73cbe03f28302cb180827ffbff2ecc1c9adfbb48989c8d  reporte-semgrep.json
+06f7b15ac58e85537a003e3c8b56dc3e144beffb7821a44c5650dbc204e579cf  reporte-zap-api.json
+f231aa0c779e85be930edc5aece9351e862d1a8e327e0b7e0150ef183839d881  reporte-zap-baseline.json
+70a900c1841682b301c882438c958b2626ac640b92e5675e6909e103d144e6f2  reporte-zap-api.html
+e6837b5b7f570e241a37feb2ae1b67c8975c9b74d01d5cb55dd1e6640f400b74  reporte-zap-baseline.html
