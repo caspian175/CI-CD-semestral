@@ -11,3 +11,5 @@ demostrada y corregida, más un pipeline DevSecOps en GitHub Actions.
 
 ## Escáneres
 Semgrep (SAST), Gitleaks (secretos), OWASP ZAP (DAST web + API).
+
+_Pipeline de seguridad activado en este PR._
