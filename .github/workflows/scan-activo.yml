@@ -41,6 +41,7 @@ jobs:
       # DAST activo (web): ZAP full scan.
       - name: ZAP Full Scan (web)
         run: |
+          chmod 777 "$PWD"
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-full-scan.py -t "${{ github.event.inputs.objetivo }}" \
@@ -49,6 +50,7 @@ jobs:
       # DAST de la API guiado por la especificación OpenAPI.
       - name: ZAP API Scan (OpenAPI)
         run: |
+          chmod 777 "$PWD"
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-api-scan.py -t app-vulnerable/openapi.yaml -f openapi \

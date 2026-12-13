@@ -66,6 +66,7 @@ jobs:
       # DAST pasivo (ZAP baseline): solo observa, no ataca.
       - name: ZAP Baseline (pasivo)
         run: |
+          chmod 777 "$PWD"
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:5000 -J reporte-zap-baseline.json -r reporte-zap-baseline.html || true
